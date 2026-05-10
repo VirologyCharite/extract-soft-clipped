@@ -115,7 +115,7 @@ To get a frequency summary of N bases at the relevant end of clipped regions:
 # Summarize last 10 bases of left-clipped sequences
 extract-soft-clipped --left --summarize 10 input.bam
 
-# Summarize first 15 bases of right-clipped sequences  
+# Summarize first 15 bases of right-clipped sequences
 extract-soft-clipped --right --summarize 15 input.bam
 ```
 
@@ -197,7 +197,7 @@ For the `--summarize N` option:
 For the `--region START-END` option:
 - **Coordinates**: 1-based inclusive coordinates (e.g., 1000-1025 includes positions 1000 and 1025)
 - **Left clips**: Calculates where soft-clipped bases would map before the alignment start
-- **Right clips**: Calculates where soft-clipped bases would map after the alignment end  
+- **Right clips**: Calculates where soft-clipped bases would map after the alignment end
 - **Output**: When using `--fasta` or `--fastq` with region filtering, headers include the full reference range (e.g., `region-990-1030`)
 
 ## Requirements

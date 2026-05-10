@@ -26,7 +26,7 @@ def test_with_coverage(session):
         "tests/",
         "-v",
         "--cov=src/extract_soft_clipped",
-        "--cov-report=term-missing"
+        "--cov-report=term-missing",
     )
 
 

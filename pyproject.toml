@@ -33,6 +33,7 @@ dev = [
     "nox>=2023.4.22",
     "ruff>=0.1.0",
     "mypy>=1.0.0",
+    "pre-commit>=3.0.0",
 ]
 
 [build-system]

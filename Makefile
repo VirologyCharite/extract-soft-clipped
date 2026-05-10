@@ -1,4 +1,4 @@
-.PHONY: help build test test-cov publish publish-test clean install-dev nox lint format check
+.PHONY: help build test test-cov publish publish-test clean install-dev nox lint format check pre-commit-install pre-commit-run
 
 help:
 	@echo "Available targets:"
@@ -11,6 +11,8 @@ help:
 	@echo "  check        - Run all checks (lint + test)"
 	@echo "  clean        - Clean build artifacts"
 	@echo "  install-dev  - Install development dependencies"
+	@echo "  pre-commit-install - Install pre-commit hooks"
+	@echo "  pre-commit-run     - Run pre-commit on all files"
 	@echo "  publish-test - Publish to TestPyPI"
 	@echo "  publish      - Publish to PyPI (production)"
 
@@ -54,5 +56,13 @@ publish-test: build
 publish: build
 	uv publish
 
-dev: install-dev format lint test
+# Pre-commit hooks
+pre-commit-install: install-dev
+	uv run pre-commit install
+
+pre-commit-run:
+	uv run pre-commit run --all-files
+
+# Complete development setup
+dev: install-dev pre-commit-install format lint test
 	@echo "Development setup complete!"
