@@ -10,13 +10,14 @@ import pysam
 
 class ClippedSequence(NamedTuple):
     """Container for a clipped sequence with its metadata."""
+
     sequence: str
     quality: str
     query_name: str
     is_left_clip: bool
     reference_name: str
     reference_start: int  # 1-based start of soft-clipped region on reference
-    reference_end: int    # 1-based end of soft-clipped region on reference
+    reference_end: int  # 1-based end of soft-clipped region on reference
 
 
 def parse_region(region_str: str) -> tuple[int, int]:
@@ -33,7 +34,7 @@ def parse_region(region_str: str) -> tuple[int, int]:
         ValueError: If region string is invalid
     """
     try:
-        start_str, end_str = region_str.split('-', 1)
+        start_str, end_str = region_str.split("-", 1)
         start = int(start_str)
         end = int(end_str)
         if start <= 0 or end <= 0 or start > end:
@@ -61,7 +62,7 @@ def calculate_clip_reference_coordinates(
     alignment_start: int,  # 0-based from pysam
     cigar_tuples: list[tuple[int, int]],
     is_left_clip: bool,
-    clip_length: int
+    clip_length: int,
 ) -> tuple[int, int]:
     """
     Calculate the reference coordinates where a soft-clipped region would map.
@@ -84,16 +85,21 @@ def calculate_clip_reference_coordinates(
     else:
         # Right clips map after the alignment end
         # Calculate alignment end by summing M, D, N operations
-        alignment_length = sum(length for op, length in cigar_tuples
-                             if op in [0, 2, 3])  # M, D, N operations
-        alignment_end_1based = alignment_start + 1 + alignment_length - 1  # Convert to 1-based inclusive
+        alignment_length = sum(
+            length for op, length in cigar_tuples if op in [0, 2, 3]
+        )  # M, D, N operations
+        alignment_end_1based = (
+            alignment_start + 1 + alignment_length - 1
+        )  # Convert to 1-based inclusive
         ref_start = alignment_end_1based + 1
         ref_end = ref_start + clip_length - 1
 
     return ref_start, ref_end
 
 
-def parse_cigar_for_clips(cigar_tuples: list[tuple[int, int]], sequence: str) -> tuple[str | None, str | None]:
+def parse_cigar_for_clips(
+    cigar_tuples: list[tuple[int, int]], sequence: str
+) -> tuple[str | None, str | None]:
     """
     Parse CIGAR tuples to extract left and right soft-clipped sequences.
 
@@ -128,7 +134,7 @@ def extract_soft_clips_iter(
     extract_left: bool,
     extract_right: bool,
     min_length: int = 0,
-    regions: list[tuple[int, int]] | None = None
+    regions: list[tuple[int, int]] | None = None,
 ) -> Generator[ClippedSequence, None, None]:
     """
     Generator that yields soft-clipped sequences from a SAM/BAM file.
@@ -145,16 +151,26 @@ def extract_soft_clips_iter(
         ClippedSequence objects that meet the criteria
     """
     try:
-        with pysam.AlignmentFile(sam_file, "rb" if sam_file.endswith(".bam") else "r") as sam:
+        with pysam.AlignmentFile(
+            sam_file, "rb" if sam_file.endswith(".bam") else "r"
+        ) as sam:
             for read in sam:
                 if read.is_unmapped or not read.cigartuples or not read.query_sequence:
                     continue
 
-                left_clip, right_clip = parse_cigar_for_clips(read.cigartuples, read.query_sequence)
-                quality_scores = read.query_qualities or [33] * len(read.query_sequence)  # Default to '!' if no qualities
+                left_clip, right_clip = parse_cigar_for_clips(
+                    read.cigartuples, read.query_sequence
+                )
+                quality_scores = read.query_qualities or [33] * len(
+                    read.query_sequence
+                )  # Default to '!' if no qualities
 
                 # Get reference name
-                reference_name = sam.get_reference_name(read.reference_id) if read.reference_id >= 0 else "unknown"
+                reference_name = (
+                    sam.get_reference_name(read.reference_id)
+                    if read.reference_id >= 0
+                    else "unknown"
+                )
 
                 if extract_left and left_clip and len(left_clip) >= min_length:
                     # Calculate reference coordinates for left clip
@@ -163,12 +179,16 @@ def extract_soft_clips_iter(
                     )
 
                     # Check region overlap if regions specified
-                    if regions and not any(regions_overlap(ref_start, ref_end, reg_start, reg_end)
-                                          for reg_start, reg_end in regions):
+                    if regions and not any(
+                        regions_overlap(ref_start, ref_end, reg_start, reg_end)
+                        for reg_start, reg_end in regions
+                    ):
                         continue
 
                     # Quality scores for left clip (first N bases)
-                    left_quality = ''.join(chr(q + 33) for q in quality_scores[:len(left_clip)])
+                    left_quality = "".join(
+                        chr(q + 33) for q in quality_scores[: len(left_clip)]
+                    )
                     yield ClippedSequence(
                         sequence=left_clip,
                         quality=left_quality,
@@ -176,7 +196,7 @@ def extract_soft_clips_iter(
                         is_left_clip=True,
                         reference_name=reference_name,
                         reference_start=ref_start,
-                        reference_end=ref_end
+                        reference_end=ref_end,
                     )
 
                 if extract_right and right_clip and len(right_clip) >= min_length:
@@ -186,12 +206,16 @@ def extract_soft_clips_iter(
                     )
 
                     # Check region overlap if regions specified
-                    if regions and not any(regions_overlap(ref_start, ref_end, reg_start, reg_end)
-                                          for reg_start, reg_end in regions):
+                    if regions and not any(
+                        regions_overlap(ref_start, ref_end, reg_start, reg_end)
+                        for reg_start, reg_end in regions
+                    ):
                         continue
 
                     # Quality scores for right clip (last N bases)
-                    right_quality = ''.join(chr(q + 33) for q in quality_scores[-len(right_clip):])
+                    right_quality = "".join(
+                        chr(q + 33) for q in quality_scores[-len(right_clip) :]
+                    )
                     yield ClippedSequence(
                         sequence=right_clip,
                         quality=right_quality,
@@ -199,7 +223,7 @@ def extract_soft_clips_iter(
                         is_left_clip=False,
                         reference_name=reference_name,
                         reference_start=ref_start,
-                        reference_end=ref_end
+                        reference_end=ref_end,
                     )
 
     except Exception as e:
@@ -212,7 +236,7 @@ def extract_soft_clips(
     extract_left: bool,
     extract_right: bool,
     min_length: int = 0,
-    regions: list[tuple[int, int]] | None = None
+    regions: list[tuple[int, int]] | None = None,
 ) -> list[ClippedSequence]:
     """
     Extract soft-clipped sequences from a SAM/BAM file.
@@ -228,10 +252,16 @@ def extract_soft_clips(
     Returns:
         List of ClippedSequence objects that meet the criteria
     """
-    return list(extract_soft_clips_iter(sam_file, extract_left, extract_right, min_length, regions))
+    return list(
+        extract_soft_clips_iter(
+            sam_file, extract_left, extract_right, min_length, regions
+        )
+    )
 
 
-def summarize_sequences(sequences: list[ClippedSequence], n_bases: int, is_left_clip: bool) -> dict[str, int]:
+def summarize_sequences(
+    sequences: list[ClippedSequence], n_bases: int, is_left_clip: bool
+) -> dict[str, int]:
     """
     Summarize the frequency of N bases at the specified end of clipped sequences.
 

@@ -202,5 +202,5 @@ For the `--region START-END` option:
 
 ## Requirements
 
-- Python ≥3.13
+- Python ≥3.10
 - pysam ≥0.24.0

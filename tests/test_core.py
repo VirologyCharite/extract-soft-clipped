@@ -6,12 +6,12 @@ import pytest
 
 from extract_soft_clipped.core import (
     ClippedSequence,
+    calculate_clip_reference_coordinates,
     extract_soft_clips,
     extract_soft_clips_iter,
     parse_cigar_for_clips,
     parse_region,
     regions_overlap,
-    calculate_clip_reference_coordinates,
     summarize_sequences,
 )
 
@@ -88,7 +88,9 @@ def test_extract_soft_clips_right(test_sam_file):
 def test_extract_soft_clips_min_length(test_sam_file):
     """Test minimum length filtering."""
     # Extract left clips with min_length=10
-    clips = extract_soft_clips(test_sam_file, extract_left=True, extract_right=False, min_length=10)
+    clips = extract_soft_clips(
+        test_sam_file, extract_left=True, extract_right=False, min_length=10
+    )
 
     # Should include read1 (10 bases exactly)
     assert len(clips) == 1
@@ -96,13 +98,17 @@ def test_extract_soft_clips_min_length(test_sam_file):
     assert "AAAAAAAAAA" in sequences  # read1
 
     # Test with higher min_length that excludes everything
-    clips_empty = extract_soft_clips(test_sam_file, extract_left=True, extract_right=False, min_length=20)
+    clips_empty = extract_soft_clips(
+        test_sam_file, extract_left=True, extract_right=False, min_length=20
+    )
     assert len(clips_empty) == 0
 
 
 def test_extract_soft_clips_iter(test_sam_file):
     """Test the iterator version of extract_soft_clips."""
-    clips = list(extract_soft_clips_iter(test_sam_file, extract_left=True, extract_right=False))
+    clips = list(
+        extract_soft_clips_iter(test_sam_file, extract_left=True, extract_right=False)
+    )
 
     assert len(clips) == 1
     assert all(isinstance(clip, ClippedSequence) for clip in clips)
@@ -193,13 +199,13 @@ def test_parse_region():
         parse_region("200-100")  # Start > end
 
     with pytest.raises(ValueError):
-        parse_region("0-100")    # Start <= 0
+        parse_region("0-100")  # Start <= 0
 
     with pytest.raises(ValueError):
-        parse_region("100-0")    # End <= 0
+        parse_region("100-0")  # End <= 0
 
     with pytest.raises(ValueError):
-        parse_region("100")      # Missing end
+        parse_region("100")  # Missing end
 
     with pytest.raises(ValueError):
         parse_region("100-200-300")  # Too many parts
@@ -213,7 +219,7 @@ def test_regions_overlap():
     # Overlapping regions
     assert regions_overlap(100, 200, 150, 250) is True  # Partial overlap
     assert regions_overlap(100, 200, 100, 200) is True  # Exact match
-    assert regions_overlap(100, 200, 50, 150) is True   # Left overlap
+    assert regions_overlap(100, 200, 50, 150) is True  # Left overlap
     assert regions_overlap(100, 200, 150, 300) is True  # Right overlap
     assert regions_overlap(100, 200, 120, 180) is True  # Contained
     assert regions_overlap(120, 180, 100, 200) is True  # Contains
@@ -237,7 +243,9 @@ def test_calculate_clip_reference_coordinates():
     # Right clip: 40M15S at position 100 (0-based)
     # Alignment covers 101-140 (1-based), so clip maps to positions 141-155
     cigar_right = [(0, 40), (4, 15)]  # 40M15S
-    ref_start, ref_end = calculate_clip_reference_coordinates(100, cigar_right, False, 15)
+    ref_start, ref_end = calculate_clip_reference_coordinates(
+        100, cigar_right, False, 15
+    )
     assert ref_start == 141
     assert ref_end == 155
 
@@ -250,7 +258,9 @@ def test_calculate_clip_reference_coordinates():
     assert ref_end == 100
 
     # Right clip: alignment covers 101-130, so clip maps to positions 131-140
-    ref_start, ref_end = calculate_clip_reference_coordinates(100, cigar_both, False, 10)
+    ref_start, ref_end = calculate_clip_reference_coordinates(
+        100, cigar_both, False, 10
+    )
     assert ref_start == 131
     assert ref_end == 140
 
@@ -258,7 +268,9 @@ def test_calculate_clip_reference_coordinates():
 def test_extract_soft_clips_with_regions(test_sam_file):
     """Test extracting soft-clipped sequences with region filtering."""
     # Test without regions (should get all clips)
-    clips_all = extract_soft_clips(test_sam_file, extract_left=True, extract_right=False)
+    clips_all = extract_soft_clips(
+        test_sam_file, extract_left=True, extract_right=False
+    )
     assert len(clips_all) == 1
 
     # Test with region that doesn't overlap
@@ -266,7 +278,7 @@ def test_extract_soft_clips_with_regions(test_sam_file):
         test_sam_file,
         extract_left=True,
         extract_right=False,
-        regions=[(200, 300)]  # Far from our clips
+        regions=[(200, 300)],  # Far from our clips
     )
     assert len(clips_no_overlap) == 0
 
@@ -277,7 +289,7 @@ def test_extract_soft_clips_with_regions(test_sam_file):
         test_sam_file,
         extract_left=True,
         extract_right=False,
-        regions=[(95, 105)]  # Overlaps with 90-99
+        regions=[(95, 105)],  # Overlaps with 90-99
     )
     assert len(clips_overlap) == 1
     assert clips_overlap[0].reference_start == 90
