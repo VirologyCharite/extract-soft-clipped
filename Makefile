@@ -49,12 +49,9 @@ clean:
 	find . -type f -name "*~" -delete
 
 publish-test: build
-	@echo "Publishing to TestPyPI..."
 	uv publish --publish-url https://test.pypi.org/legacy/
 
 publish: build
-	@echo "Publishing to PyPI..."
-	@echo "Are you sure you want to publish to production PyPI? [y/N]" && read ans && [ $${ans:-N} = y ]
 	uv publish
 
 dev: install-dev format lint test
